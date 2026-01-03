@@ -20,10 +20,17 @@ app.use(express.json());
 
 // MongoDB Connection
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/solar-app';
+let isConnected = false;
 
 mongoose.connect(MONGO_URI)
-    .then(() => console.log('MongoDB Connected'))
-    .catch(err => console.error('MongoDB Connection Error:', err));
+    .then(() => {
+        console.log('MongoDB Connected');
+        isConnected = true;
+    })
+    .catch(err => {
+        console.log('MongoDB Connection Failed (Running in Demo Mode):', err.message);
+        console.log('Application will run without identifying database.');
+    });
 
 // Serve Static Files
 app.use(express.static(path.join(__dirname, '../dist')));
@@ -57,6 +64,11 @@ const Application = mongoose.model('Application', ApplicationSchema);
 
 // Routes
 app.post('/api/submit-application', async (req, res) => {
+    if (!isConnected) {
+        console.log(' [Demo Mode] Application Received:', req.body);
+        return res.status(200).json({ message: 'Application submitted successfully (Demo Mode)!', applicationId: 'demo-id' });
+    }
+
     try {
         const newApplication = new Application(req.body);
         await newApplication.save();
